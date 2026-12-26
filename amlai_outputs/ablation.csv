@@ -1,0 +1,9 @@
+features,model,cv,R2
+v2 features,Lasso,5-fold,0.225
+v2 features,Lasso,leave-region-out,0.045
+v2 features,GradBoost,5-fold,0.453
+v2 features,GradBoost,leave-region-out,0.242
+plus building/housing features,Lasso,5-fold,0.359
+plus building/housing features,Lasso,leave-region-out,0.178
+plus building/housing features,GradBoost,5-fold,0.493
+plus building/housing features,GradBoost,leave-region-out,0.293

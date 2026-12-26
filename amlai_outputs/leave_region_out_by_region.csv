@@ -1,0 +1,5 @@
+held_out,n,RMSE,R2,naive_RMSE
+eastern-ok,1192,0.123,0.285,0.146
+maricopa-az,1589,0.137,0.278,0.161
+northern-ca,591,0.133,0.208,0.15
+south-central-tx,6000,0.141,0.196,0.157

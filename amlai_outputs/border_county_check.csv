@@ -1,0 +1,3 @@
+border_county,gap_bldg,gap_road,gap_poi,target,svi_overall,n
+False,0.173,0.194,0.201,0.191,0.576,5895
+True,0.006,0.293,0.288,0.198,0.878,105
