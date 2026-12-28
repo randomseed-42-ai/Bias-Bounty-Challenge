@@ -47,6 +47,7 @@ Keep documentation in `docs/`, one file per topic. Create a file when there is f
 | `docs/milestones.md` | Milestones reached, with dates and results |
 | `docs/decisions.md` | Key decisions: date, what was decided, why, and alternatives considered |
 | `docs/roadmap.md` | Roadmap and to-do list |
+| `docs/notebook-review.md` | Review of the first notebook: points to watch for and actions, by section |
 | `docs/data.md` | Central reference for dataset definitions: sources, columns, dates covered, quality issues |
 | `docs/features.md` | Feature definitions, source columns and reasoning |
 | `docs/models.md` | Models tried, settings, assumptions and results |
