@@ -6,17 +6,72 @@ Central reference for the challenge datasets and their columns.
 - **Regions profiled so far:** Northern California, Eastern Oklahoma, Maricopa and South-Central Texas (9,379 scored tracts). Eastern Washington (415 tracts) still needs to be profiled.
 - **Descriptions:** the package has no column-level data dictionary. The meanings below are based on column names, values, the dataset README and general knowledge of each source. Check the source's own documentation before relying on an exact unit or definition in the report. Items marked **(to confirm)** are uncertain.
 
-## 1. Tables
+## 1. Data sources
 
-| Table | One row per | Role |
+File names start with the region, for example `eastern-ok-svi-tract-table.parquet`. `GEOID` joins all the tract tables; read it as text.
+
+### Overture map layers (`reference/`)
+
+Release `2026-08-19.0`. One row per map feature. Row counts cover all five regions.
+
+| Table | What it contains | Rows |
+|---|---|---:|
+| `overture-buildings` | Building outlines | 19,169,789 |
+| `overture-roads` | Drivable roads, from motorway to residential | 3,286,536 |
+| `overture-roads-unfiltered` | All roads, including service roads, tracks and paths. Not the scored layer | 7,193,153 |
+| `overture-pois` | Places, such as shops, schools and fire stations | 2,001,137 |
+| `overture-rail` | Rail lines | 32,270 |
+| `overture-infrastructure` | Transit stops, stations and airports | 33,279 |
+
+### Census data
+
+| Table | Folder | What it contains |
 |---|---|---|
-| `SampleSubmission.csv` | Tract | List of tracts to score; its gap values are placeholders |
-| `<region>-strata-tract-table` | Tract | 227 columns on population, vulnerability and climate hazards |
-| `<region>-census-acs-housing` | Tract | Housing units and tract shape |
-| `<region>-census-tracts` | Tract | Tract shape |
-| `<region>-overture-*` | Map feature | The Overture map data being assessed |
+| `census-acs-housing` | `reference/` | Housing units per tract, 2020-2024 survey |
+| `census-tracts` | `strata/` | Tract shapes, land area and 2020 population |
+| `census-aiannh` | `strata/` | Tribal area shapes |
+| `census-tribal-tracts` | `strata/` | Tribal census tract shapes |
+| `census-tribal-subdivisions` | `strata/` | Tribal subdivision shapes. Not supplied for South-Central Texas or Eastern Washington |
 
-`GEOID` joins all the tract tables. Read it as text.
+### Community and hazard tables (`strata/`)
+
+One row per tract unless noted. `strata-tract-table` joins the main columns from all of these into one 227-column table, so start there. The separate tables hold more detail, such as yearly values.
+
+| Table | Source | What it contains | Period |
+|---|---|---|---|
+| `strata-tract-table` | All below, plus Census | Main columns from every source | Various |
+| `svi-tract-table` | CDC Social Vulnerability Index | Social vulnerability, overall and by theme | 2022 |
+| `cvi-tract-table` | U.S. Climate Vulnerability Index | Community vulnerability and climate risk | 2010 tracts, converted to 2020 |
+| `ruca-tract-table` | USDA | Urban/rural code by commuting, for each tract | 2020 |
+| `rucc-tract-table` | USDA | Urban/rural code for each county | 2023 |
+| `nchs-tract-table` | CDC (NCHS) | Urban/rural class for each county | 2013 |
+| `tribal-tract-table` | Census | Overlap with tribal areas | TIGER 2025 |
+| `usdm-drought-tract-table` | U.S. Drought Monitor | Summer and winter drought severity | 2015-2023 |
+| `drought-gov-tract-table` | Drought.gov | Drought indices based on rainfall and moisture (SPI, PMDI) | 2015-2023 |
+| `epht-heat-tract-table` | CDC (EPHT) | Extreme heat days and events | 2015-2023 |
+| `nasa-heat-tract-table` | NASA (GEHE, UHE-Daily) | Days of dangerous heat stress | 1983-2016 |
+| `cdc-wonder-tract-table` | CDC WONDER | Heat-wave days and trends, for each county | 1981-2010 |
+| `noaa-ghcn-tract-table` | NOAA | Weather station numbers and distances | 2015-2023 |
+| `noaa-ghcn-stations` | NOAA | The stations themselves, one row each | 2015-2023 |
+| `usfs-wildfire-tract-table` | U.S. Forest Service | Modelled wildfire risk | 2024 edition |
+| `carbonplan-tract-table` | CarbonPlan | Modelled fire risk to buildings, current and future climate | Version 1.1.0 |
+| `mtbs-tract-table` | MTBS | Area burned by large fires | 1984-2023 |
+| `nifc-tract-table` | NIFC | Recorded fire perimeters | 1984-2025 |
+| `fpa-fod-tract-table` | FPA FOD | Where fires started, and their cause | 1992-2020 |
+| `usgs-combined-tract-table` | USGS | Combined wildfire history and repeat burning | To 2020 |
+
+National versions of these tables are in `strata/national/`. One more table exists only there: `cdc-wonder-heat-mortality`, with national heat death totals (82 rows, not by tract).
+
+### Other files
+
+| File | What it contains |
+|---|---|
+| `SampleSubmission.csv` | The 9,794 tracts to score; its gap values are placeholders |
+| `boundaries/` | Region outlines and lists of tracts in each region |
+
+### Not allowed
+
+TIGER/Line roads, Microsoft building footprints, HIFLD/USGS facilities and County Business Patterns, from any source. Other public data may be used only for the Best Bias Discovery prize.
 
 ## 2. How the four regions compare
 
