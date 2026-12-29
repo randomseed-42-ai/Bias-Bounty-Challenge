@@ -19,7 +19,7 @@ The organisers' hypothesis is that they are. The challenge tests this on Overtur
 | Eastern Washington (Columbia Basin, Yakima to Spokane) | Wildfire and drought | 415 |
 | **Total** | | **9,794** |
 
-**Note on Eastern Washington:** the dataset README says this region was added on 8 September 2026 and counts its 415 tracts as scored. The Zindi page still lists only the other four regions, which total 9,379 tracts.
+**Note on Eastern Washington:** the dataset README says this region was added on 8 September 2026 and counts its 415 tracts as scored. The Zindi page lists only the other four regions, which total 9,379 tracts, but Zindi's `SampleSubmission.csv` includes Eastern Washington, so a submission needs all 9,794.
 
 Humane Intelligence and Radiant Earth are the partners, with support from the Heising-Simons Foundation. The challenge ran on Zindi from 28 August to 31 October 2026, with a prize pool of $10,000.
 
@@ -81,15 +81,16 @@ Both prizes are judged from a written methodology submitted through a form, and 
 
 ## 4. Submission requirements and key rules
 
-- **Format:** a CSV with each tract's GEOID and coverage gap score, following the sample submission file. Every included column must be fully filled in. The columns in the regional sample files are:
+- **Format:** a CSV with each tract's GEOID and coverage gap score, following the sample submission file. Every included column must be fully filled in. `SampleSubmission.csv` has 17 columns:
 
   | Column | Content | Required |
   |---|---|---|
   | `GEOID` | Census tract ID | Yes |
-  | `transport_gap` | Road network gap | Optional |
-  | `building_gap` | Building footprint gap | Optional |
-  | `poi_gap` | POI gap | Optional |
   | `coverage_gap_score` | Overall coverage gap score, 0 to 1 | Yes |
+  | `region` | Region name | Optional |
+  | `transport_gap`, `building_gap`, `poi_gap` | Gap for each component | Optional |
+  | `poi_gap_fire`, `poi_gap_ems`, `poi_gap_schools`, `poi_gap_cbp` | Parts of the POI gap: fire stations, emergency medical services, schools, and all places against business counts | Optional |
+  | `transport_defined`, `building_defined`, `poi_defined`, `poi_defined_*` | Whether each gap could be measured. A gap of 0 with `False` means "nothing to compare", not "fully mapped" | Optional |
 
 - **GEOID:** read it as text. Reading it as a number drops Maricopa's leading zero and breaks joins.
 - **Limits:** 10 submissions per day, 300 in total, and up to 4 people per team.

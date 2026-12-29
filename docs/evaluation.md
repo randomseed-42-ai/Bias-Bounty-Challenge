@@ -2,7 +2,7 @@
 
 How we test whether our results are right and what they say about bias. The official metric and rules are in [challenge-overview.md](challenge-overview.md). Column definitions are in [data.md](data.md).
 
-Last updated: 28 December 2026
+Last updated: 29 December 2026
 
 ## 1. Bias test plan
 
@@ -54,3 +54,15 @@ Columns used: `mtbs_wildfire_ever`, `usdm_summer_dsci` and `gehe_wbgt30_days_mea
 - **`epht_` heat days are relative.** They count days above a 95th percentile threshold, so do not use them to compare how hot regions are. Use the `gehe_` columns, which have fixed temperature limits.
 
 Additional public data, such as disaster declarations, may be used for the Best Bias Discovery prize only.
+
+The checks planned for new versions of the gap score are in the [improvement plan](roadmap.md#4-how-we-check-progress).
+
+## Leaderboard scores
+
+RMSE against the organisers' hidden scores; lower is better. The public score covers about 30% of the data.
+
+| Recorded | File | Public score | Our own 5-fold RMSE |
+|---|---|---:|---:|
+| 29 December 2026 | `submission_GradBoost.csv` | 0.17 | 0.117 |
+
+The two figures use different targets: the public score uses the organisers' scores, and ours uses the notebook's derived gap.
