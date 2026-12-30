@@ -112,6 +112,8 @@ From [coverage_gap_ruca_density.ipynb](../coverage_gap_ruca_density.ipynb). RUCA
 - **The two best versions still disagree on some tracts.** They share 393 of their 500 highest-gap tracts, and 7% of tracts differ by more than 0.1. Named priority tracts should hold up under both.
 - Under all versions, urban tracts and less vulnerable tracts have the higher average gaps. This does not support the organisers' hypothesis, but all versions compare Overture with itself, so it is not yet a finding.
 
+**These figures are from before fire stations and schools were added** (commit `1206acd`). The current results are in [section 3](#3-adding-fire-stations-and-schools).
+
 ### Which characteristics matter
 
 A one-off check of adding land area and household size to the RUCA + density groups, using the same tests. It is the reason household size was added to the notebook:
@@ -129,7 +131,37 @@ A one-off check of adding land area and household size to the RUCA + density gro
 - **Land area adds almost nothing,** because it nearly mirrors density (rank correlation -0.93): tracts have similar populations, so a larger tract is a less dense one. The similar-tract version also loses little without it.
 - **Adding more splits eventually hurts,** because groups become too small for a reliable median.
 
-## 3. Leaderboard scores
+## 3. Adding fire stations and schools
+
+The organisers' places gap is the average of two halves: key facilities (fire stations, EMS and schools) and all places. Ours used only all places. We tested ways to score facilities by hiding half of the facilities of one type in a random fifth of tracts, and checking whether the tracts that lost some stood out. 0.5 is guessing.
+
+| Facility | Tracts with none | Count against similar tracts | Distance to the nearest, against similar tracts | Used |
+|---|---:|---:|---:|---|
+| Fire stations | 71% | 0.55 | **0.66 to 0.67** | Distance |
+| Schools | 21% | **0.58 to 0.60** | 0.56 | Count |
+| EMS | 93% | 0.47 | 0.48 | Left out |
+
+- **Counting fire stations directly would mislead.** Most tracts have none, which is normal, so 71% would get a full gap.
+- **EMS gaps cannot be detected with this data.** The README also says EMS rarely affects the organisers' score.
+- **Schools:** comparing with the average of similar tracts detected slightly more (0.60) than the median (0.58), but gave more tracts a gap. The median is used, as for the other parts.
+
+These facility tests were a one-off check. The effect on the full gap score is tested in both notebooks:
+
+| | 50 similar: before | 50 similar: after | RUCA + density + household: before | RUCA + density + household: after |
+|---|---:|---:|---:|---:|
+| Find hidden places | 0.618 | 0.626 | 0.616 | 0.627 |
+| Find, overall score | 0.736 | **0.747** | 0.734 | **0.746** |
+| Average places gap | 0.205 | 0.233 | 0.206 | 0.231 |
+| Average gap score | 0.171 | 0.180 | 0.172 | 0.180 |
+| Rural / urban | 0.142 / 0.178 | 0.159 / 0.185 | 0.139 / 0.180 | 0.154 / 0.187 |
+| Least / most socially vulnerable quarter | 0.204 / 0.147 | 0.208 / 0.161 | 0.207 / 0.146 | 0.210 / 0.159 |
+
+- **The improvement is small but appears in both versions.** Building and road results are unchanged.
+- **The two versions agree a little more:** they share 402 of their 500 highest-gap tracts, up from 393.
+- **The group differences shrink slightly** but keep the same direction: urban and less vulnerable tracts still have the higher average gaps.
+- **Limit:** facilities just outside a region are not in the data, so tracts near its edge may look further from a fire station than they are.
+
+## 4. Leaderboard scores
 
 RMSE against the organisers' hidden scores; lower is better. Public covers about 30% of the data and private about 70%. Zindi shows both because the challenge has closed.
 
@@ -137,8 +169,9 @@ RMSE against the organisers' hidden scores; lower is better. Public covers about
 |---|---|---|---:|---:|---:|
 | `submission_GradBoost.csv` (RUCA gap) | `v7Ceb4Hq` | `1f4ede2` | 0.1979 | 0.1757 | 0.117 |
 | `submission_similar50_GradBoost.csv` (50 similar tracts) | `fyGuXcMZ` | `1206acd` | 0.1710 | 0.1491 | 0.124 |
+| `submission_similar50_GradBoost.csv` (50 similar tracts + facilities) | Not yet submitted | | | | 0.115 |
 | `submission_similar50_gap.csv` | Not yet submitted | | | | No model |
-| `submission_ruca_density_GradBoost.csv` (RUCA + density + household) | Not yet submitted | | | | 0.123 |
+| `submission_ruca_density_GradBoost.csv` (RUCA + density + household + facilities) | Not yet submitted | | | | 0.116 |
 | `submission_ruca_density_gap.csv` | Not yet submitted | | | | No model |
 
 - Submission files are overwritten as the versions improve. The commit shows where to find the exact file behind each score.

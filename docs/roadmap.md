@@ -4,7 +4,7 @@ Last updated: 31 December 2026
 
 ## Main problem: improve the gap measurement
 
-**Status:** open. Comparing each tract with its 50 most similar tracts improved the public score from 0.198 to 0.171; see [evaluation.md](evaluation.md#3-leaderboard-scores).
+**Status:** open. Comparing each tract with its 50 most similar tracts improved the public score from 0.198 to 0.171; see [evaluation.md](evaluation.md#4-leaderboard-scores).
 
 The true coverage gap scores were not released, so `AMLAI_coverage_gap_v3.ipynb` uses a stand-in. It compares each tract's buildings, named roads and places with the median of tracts that share its RUCA code, and treats anything below the median as a gap.
 
@@ -33,7 +33,7 @@ Proposed on 29 December 2026. First step built on 31 December 2026: a gap score 
 - [ ] **Submit `submission_ruca_density_GradBoost.csv`** as a check on the finished version
 - [ ] **Estimate what each tract should have.** Predict expected buildings, roads and places from population density, land area and housing units together, instead of one group median.
 - [ ] **Rework the road gap.** Start here, because its problems are the best evidenced (see above). Decide how to score the 171 tracts (four regions) with no named road in Overture. The organisers leave the road gap out of the average for tracts with no reference highway, while we calculate one for nearly every tract.
-- [ ] **Add fire stations, EMS and schools to the POI gap,** using the exact categories in the dataset README. The README says fire stations drive the facility half of the organisers' POI component.
+- [x] **Add fire stations and schools to the POI gap** ([results](evaluation.md#3-adding-fire-stations-and-schools)). EMS was tested and left out, because missing sites could not be detected.
 - [ ] **Look for contradictions within a tract,** such as many homes but few buildings, or many buildings but few streets.
 - [ ] **Review the benchmark.** The organisers set the gap to 0 wherever Overture matches or exceeds the reference. Ours compares with a median, so about half of tracts get a gap on each part even if nothing is missing. Choose a better benchmark from the published method and our own tests, not from Zindi scores.
 

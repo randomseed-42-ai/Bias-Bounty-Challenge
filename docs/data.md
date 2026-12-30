@@ -266,6 +266,15 @@ One row per map feature, from release `2026-08-19.0`. These have no `GEOID`, so 
 | `pois` | `operating_status` | Whether the place is open |
 | `rail`, `infrastructure` | `class`, `subtype` | Rail type; transit stops and airports |
 
+### Files we derived from Overture
+
+| File | Script | Contents |
+|---|---|---|
+| `amlai_outputs/overture_tract_features.csv` | First notebook, section 2 | Overture counts per tract, four regions. Its fire, EMS and school columns use loose name matching, so do not use them |
+| `outputs/overture_features_eastern-wa.csv` | `scripts/overture_features.py` | Building, named-road and place totals per tract, Eastern Washington |
+| `outputs/facility_points.csv` | `scripts/facility_features.py` | One row per facility: `type`, `GEOID` of its tract, `x` and `y` in km (EPSG:5070), `region`. 24,854 schools, 3,641 fire stations and 837 EMS sites, using the exact categories in the dataset README |
+| `outputs/tract_points.csv` | `scripts/facility_features.py` | A point inside each tract, `x` and `y` in km, for measuring distance |
+
 ## 6. Data quality notes
 
 - **Blank does not mean zero.** The `*_covered` columns show where a source has no data.

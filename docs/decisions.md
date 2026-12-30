@@ -2,6 +2,14 @@
 
 Newest first. Add an entry for each choice that affects the results.
 
+## 31 December 2026: add fire stations and schools to the places gap, but not EMS
+
+**Decision:** the places gap is now the average of a facility half (fire stations and schools) and an all-places half. Fire stations are scored by distance to the nearest one, and schools by number, both against comparable tracts.
+
+**Why:** the organisers' published method counts these facilities. In our own tests the change improves detection slightly in both versions (0.736 to 0.747, and 0.734 to 0.746). EMS is left out because our tests could not detect missing sites ([results](evaluation.md#3-adding-fire-stations-and-schools)).
+
+**Alternatives considered:** counting fire stations (71% of tracts would get a full gap), distance for schools, and matching category names loosely as in the first notebook, which also counts preschools and dance, music and driving schools.
+
 ## 31 December 2026: keep the 50 similar tracts as the main version (proposed)
 
 **Proposal:** build the next improvements on the 50 similar tracts, and keep RUCA + density + household size as a cross-check and a simpler explanation for the report. To be confirmed by the team.

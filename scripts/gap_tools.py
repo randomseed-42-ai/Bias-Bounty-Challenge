@@ -4,6 +4,8 @@ A "method" is a function that takes the rates table and returns the gaps table.
 """
 import numpy as np
 import pandas as pd
+from joblib import Parallel, delayed
+from scipy.spatial import cKDTree
 from sklearn.metrics import mean_squared_error, r2_score, roc_auc_score
 from sklearn.model_selection import GroupKFold, KFold
 from sklearn.neighbors import NearestNeighbors
@@ -13,14 +15,42 @@ import make_submissions as ms
 
 SEED = 42
 PARTS = ["bldg", "road", "poi"]
+MIN_KM = 0.5  # closer than this counts as "next door"
 
 
-def rates(d):
-    """Buildings per housing unit, named-road km per km2, places per 1,000 residents."""
-    return pd.DataFrame({
+class Facilities:
+    """Overture fire stations and schools near each tract, from scripts/facility_features.py."""
+
+    def __init__(self, d):
+        self.points = pd.read_csv(ms.REPO / "outputs/facility_points.csv", dtype={"GEOID": str})
+        self.tracts = d[["GEOID"]].merge(pd.read_csv(
+            ms.REPO / "outputs/tract_points.csv", dtype={"GEOID": str}), on="GEOID", how="left")
+        assert self.tracts.x.notna().all()
+        self.own = self.points.GEOID.map(pd.Series(np.arange(len(d)), index=d.GEOID))
+
+    def measure(self, keep=None):
+        """Number of fire stations and schools in each tract, and km to the nearest fire station."""
+        points = self.points if keep is None else self.points[keep]
+        n = lambda kind: self.own[points.index[points.type == kind]].value_counts().reindex(
+            range(len(self.tracts))).fillna(0).values
+        km = np.empty(len(self.tracts))
+        for region in self.tracts.region.unique():
+            here = (self.tracts.region == region).values
+            stations = points[(points.type == "fire") & (points.region == region)][["x", "y"]].values
+            km[here] = cKDTree(stations).query(self.tracts.loc[here, ["x", "y"]].values)[0]
+        return {"fire": n("fire"), "fire_km": np.maximum(km, MIN_KM), "schools": n("schools")}
+
+
+def rates(d, facilities=None):
+    """Buildings per housing unit, named-road km per km2, places per 1,000 residents.
+
+    With facilities, also the fire station and school measures used in the places gap.
+    """
+    r = pd.DataFrame({
         "bldg": np.where(d.housing_units > 0, d.ov_buildings / d.housing_units, np.nan),
         "road": np.where(d.area_km2 > 0, d.ov_named_road_km / d.area_km2, np.nan),
         "poi": np.where(d.pop_total > 0, 1000 * d.ov_pois / d.pop_total, np.nan)}, index=d.index)
+    return r if facilities is None else r.assign(**facilities.measure())
 
 
 def gap_from_expected(r, expected):
@@ -31,7 +61,28 @@ def gap_from_expected(r, expected):
         ratio = np.where(expected[part] > 0, r[part] / expected[part].where(expected[part] > 0), 1)
         gaps[part] = np.where(r[part].notna(), np.clip(1 - ratio, 0, 1), np.nan)
     gaps.loc[r.road == 0, "road"] = np.nan
+    if "fire_km" in r:
+        gaps = add_facilities(gaps, r, expected)
     gaps["score"] = gaps[PARTS].mean(axis=1)
+    return gaps
+
+
+def add_facilities(gaps, r, expected):
+    """Places gap = mean of a facility half (fire, schools) and an all-places half.
+
+    Fire: 0 if the tract has a station. Otherwise 1 - usual distance / its distance, where "usual"
+    is the median of comparable tracts. Not defined if a station is no further away than usual.
+    Schools: 1 - count / median count of comparable tracts. Not defined if that median is 0.
+    EMS is left out: our tests could not tell a missing site from an area without one.
+    """
+    gaps = gaps.rename(columns={"poi": "places"})
+    far = 1 - expected.fire_km / r.fire_km
+    gaps["fire"] = np.where(r.fire > 0, 0, far.where(far > 0))
+    usual = expected.schools.where(expected.schools > 0)
+    gaps["schools"] = (1 - r.schools / usual).clip(0, 1)
+    gaps.loc[gaps.places.isna(), ["fire", "schools"]] = np.nan  # no residents
+    half = gaps[["fire", "schools"]].mean(axis=1)
+    gaps["poi"] = pd.concat([half, gaps.places], axis=1).mean(axis=1)
     return gaps
 
 
@@ -54,12 +105,16 @@ def similar_method(d, k=50):
         itself[~itself.any(axis=1), -1] = True  # tract not in its own list: drop the furthest
         near[part] = found[~itself].reshape(len(d), k)
     return lambda r: gap_from_expected(r, pd.DataFrame(
-        {p: np.median(r[p].values[near[p]], axis=1) for p in PARTS}, index=r.index))
+        {c: np.median(r[c].values[near[c if c in PARTS else "poi"]], axis=1) for c in r}, index=r.index))
 
 
-def run_tests(methods, d, share=0.3, repeats=10):
+def without_facilities(method):
+    return lambda r: method(r[PARTS])
+
+
+def run_tests(methods, d, facilities=None, share=0.3, repeats=10):
     """Our own tests, one row per method. See docs/evaluation.md, section 2."""
-    r = rates(d)
+    r = rates(d, facilities)
     rng = np.random.default_rng(SEED)
     draws = [rng.random(len(d)) < 0.2 for _ in range(repeats)]
     minority = d.svi_minority.fillna(d.svi_minority.median()).rank(method="first")
@@ -68,23 +123,28 @@ def run_tests(methods, d, share=0.3, repeats=10):
     quarter = pd.qcut((d.pop_total / d.area_km2)[rural].rank(method="first"), 4, labels=False)
 
     def remove(mask):
+        """Take away `share` of the buildings, roads and places, and of the individual facilities."""
         out = r.copy()
-        out.loc[mask] *= 1 - share
+        out.loc[mask, PARTS] *= 1 - share
+        if facilities is not None:
+            gone = mask[facilities.own.astype(int)] & (rng.random(len(facilities.own)) < share)
+            out = out.assign(**facilities.measure(~gone))
         return out
 
     def difference(s):
         return s[high].mean() - s[~high].mean()
 
+    reduced, reduced_high = [remove(mask) for mask in draws], remove(high)
     rows = {}
     for name, method in methods.items():
         base, row = method(r), {}
-        hidden = [method(remove(mask)) for mask in draws]
+        hidden = [method(x) for x in reduced]
         for part, label in zip(PARTS + ["score"], ["buildings", "roads", "places", "overall"]):
             row[f"find: {label}"] = np.mean([
                 roc_auc_score(m[g[part].notna()], g[part].dropna()) for m, g in zip(draws, hidden)])
         road = base.road[rural].groupby(quarter).mean()
         row["rural road gap: sparsest"], row["rural road gap: densest"] = road[0], road[3]
-        row["added minority gap seen"] = difference(method(remove(high)).score) - difference(base.score)
+        row["added minority gap seen"] = difference(method(reduced_high).score) - difference(base.score)
         rows[name] = row
     return pd.DataFrame(rows).T
 
@@ -97,30 +157,42 @@ def splits(d):
         "unseen region": [(np.where(d.region != r)[0], np.where(d.region == r)[0]) for r in ms.REGIONS]}
 
 
-def cross_predict(d, y, folds, model="GradBoost"):
-    """Predict each tract with a model that did not train on it. Returns predictions, RMSE, R2."""
+def cross_predict(d, targets, folds, model="GradBoost"):
+    """Predict each tract with a model that did not train on it.
+
+    `targets` is a table with one column per target. Returns the predictions and a table of
+    RMSE and R2, averaged over the folds.
+    """
     features = pd.read_csv(ms.REPO / "amlai_outputs/features_used.csv").iloc[:, 0].tolist()
-    X, y = d[features].astype(float), np.asarray(y, dtype=float)
-    pred, scores = np.full(len(y), np.nan), []
-    for train, test in folds:
-        pred[test] = ms.fit_predict(model, X, y, train, test)
-        ok = test[~np.isnan(y[test])]
-        scores.append((mean_squared_error(y[ok], pred[ok]) ** 0.5, r2_score(y[ok], pred[ok])))
-    return pred, *np.mean(scores, axis=0)
+    X, targets = d[features].astype(float), targets.astype(float)
+    jobs = [(c, train, test) for c in targets for train, test in folds]
+    results = Parallel(n_jobs=5)(
+        delayed(ms.fit_predict)(model, X, targets[c].values, train, test) for c, train, test in jobs)
+    pred, scores = pd.DataFrame(np.nan, index=d.index, columns=targets.columns), []
+    for (c, _, test), p in zip(jobs, results):
+        pred.loc[d.index[test], c] = p
+        y = targets[c].values[test]
+        ok = ~np.isnan(y)
+        scores.append((c, mean_squared_error(y[ok], p[ok]) ** 0.5, r2_score(y[ok], p[ok])))
+    return pred, pd.DataFrame(scores, columns=["target", "RMSE", "R2"]).groupby("target").mean()
 
 
-def write_submission(name, sample, score, parts, defined):
-    """Write submissions/<name>.csv in the sample format and check it."""
+def write_submission(name, sample, values, gaps):
+    """Write submissions/<name>.csv in the sample format and check it.
+
+    `values` holds the numbers to submit; `gaps` decides which parts are marked as defined.
+    """
+    columns = {c: ms.TARGETS[c] for c in PARTS} | {
+        "fire": ("poi_gap_fire", "poi_defined_fire"), "schools": ("poi_gap_schools", "poi_defined_schools"),
+        "places": ("poi_gap_cbp", "poi_defined_cbp")}
     out = sample.copy()
-    out["coverage_gap_score"] = np.asarray(score)
-    for part in PARTS:
-        value, flag = ms.TARGETS[part]
-        out[flag] = defined[part].values
-        out[value] = np.where(out[flag], parts[part], 0.0)
-    for s in ms.SUBTYPES:  # no separate gap for these yet
-        out[f"poi_gap_{s}"], out[f"poi_defined_{s}"] = 0.0, False
-    values = [c for c in out if "_gap" in c]
+    out["coverage_gap_score"] = values["score"].values
+    out["poi_gap_ems"], out["poi_defined_ems"] = 0.0, False
+    for part, (value, flag) in columns.items():
+        out[flag] = gaps[part].notna().values
+        out[value] = np.where(out[flag], values[part], 0.0)
+    numbers = [c for c in out if "_gap" in c]
     assert list(out.columns) == list(sample.columns) and out.GEOID.equals(sample.GEOID)
-    assert out.notna().all().all() and out[values].stack().between(0, 1).all()
+    assert out.notna().all().all() and out[numbers].stack().between(0, 1).all()
     out.to_csv(ms.REPO / f"submissions/{name}.csv", index=False)
     print(f"{name}: {len(out)} tracts, mean {out.coverage_gap_score.mean():.3f}, max {out.coverage_gap_score.max():.3f}")

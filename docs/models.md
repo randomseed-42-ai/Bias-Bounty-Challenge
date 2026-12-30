@@ -17,7 +17,7 @@ Last updated: 31 December 2026
 
 Predicting the average for every tract gives an RMSE of 0.157. Exact figures are in `submissions/model_scores.csv`.
 
-**These scores do not estimate the Zindi score** (gradient boosting scored 0.198 on the public leaderboard; see [evaluation.md](evaluation.md#3-leaderboard-scores)). They measure how well each model predicts the notebook's own gap score, because the organisers' true scores were not released. The known problems with that gap score are in [roadmap.md](roadmap.md).
+**These scores do not estimate the Zindi score** (gradient boosting scored 0.198 on the public leaderboard; see [evaluation.md](evaluation.md#4-leaderboard-scores)). They measure how well each model predicts the notebook's own gap score, because the organisers' true scores were not released. The known problems with that gap score are in [roadmap.md](roadmap.md).
 
 ## How the predictions are made
 
@@ -35,7 +35,7 @@ Predicting the average for every tract gives an RMSE of 0.157. Exact figures are
 ## Limits
 
 - **The `_defined` flags follow our gap score, not the organisers'.** They are `False` where our component could not be calculated: 179 tracts for roads, 82 for buildings and 27 for places.
-- **Fire, EMS, school and business (`cbp`) gaps are not estimated.** The notebook has no gap for them, so they are 0 with the flag `False`.
+- **Fire, EMS, school and business (`cbp`) gaps are not estimated in the six files above.** The notebook has no gap for them, so they are 0 with the flag `False`. The newer versions fill in fire, schools and all places (`cbp`), but not EMS.
 - **Seven tracts have no gap score to train on**, but every model still predicts a score for them.
 - **Lasso did not fully converge** on some folds with the notebook's settings. The notebook hides this warning.
 
@@ -50,10 +50,12 @@ Each notebook trains the same gradient boosting model, with the same 124 feature
 
 | Test | RUCA: RMSE / R² | RUCA + density + household: RMSE / R² | 50 similar: RMSE / R² |
 |---|---:|---:|---:|
-| Random 5-fold | 0.117 / 0.45 | 0.123 / 0.36 | 0.124 / 0.36 |
-| Unseen counties | 0.123 / 0.38 | 0.130 / 0.29 | 0.131 / 0.27 |
-| Unseen region | 0.131 / 0.29 | 0.139 / 0.19 | 0.141 / 0.18 |
-| Predicting the average | 0.157 | 0.154 | 0.155 |
+| Random 5-fold | 0.117 / 0.45 | 0.116 / 0.32 | 0.115 / 0.33 |
+| Unseen counties | 0.123 / 0.38 | 0.122 / 0.24 | 0.122 / 0.25 |
+| Unseen region | 0.131 / 0.29 | 0.130 / 0.13 | 0.131 / 0.14 |
+| Predicting the average | 0.157 | 0.140 | 0.141 |
+
+Both new versions now include fire stations and schools in the places gap. The model can hardly predict those two parts (R² of 0.07 to 0.14), so they are carried mainly by the `_gap` files.
 
 **The better the comparison groups, the less the model can predict.** A likely reason is that part of what it learned at first was the link between low density and false road gaps, which the new versions reduce. A lower R² here does not mean a worse gap score.
 
@@ -65,4 +67,4 @@ $PY scripts/overture_features.py eastern-wa outputs/overture_features_eastern-wa
 $PY scripts/make_submissions.py
 ```
 
-The first command counts Eastern Washington's Overture features; the other four regions use the notebook's saved counts. The random forest is by far the slowest model, at about 7 minutes. Use `--models` to run only some of them. The other versions are produced by running their notebooks, which take about 2 minutes each. Steps shared by the notebooks are in [scripts/gap_tools.py](../scripts/gap_tools.py).
+The first command counts Eastern Washington's Overture features; the other four regions use the notebook's saved counts. The random forest is by far the slowest model, at about 7 minutes. Use `--models` to run only some of them. The other versions are produced by running their notebooks, which take a minute or two each. If the facility files in `outputs/` are missing, run `scripts/facility_features.py` first. Steps shared by the notebooks are in [scripts/gap_tools.py](../scripts/gap_tools.py).
