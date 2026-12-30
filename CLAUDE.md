@@ -37,6 +37,20 @@ strata = pd.read_parquet(
 - Use Overture release `2026-08-19.0` only, from the supplied files.
 - No AutoML or paid services. Set random seeds so results can be reproduced.
 
+## Notebooks and submission files
+
+- Do not edit `AMLAI_coverage_gap_v3.ipynb`; it is the baseline.
+- Two versions are being developed. Make further changes in their existing notebooks and overwrite their existing submission files. Do not create new notebooks or submission files for each change.
+
+  | Version | Notebook | Submission files |
+  |---|---|---|
+  | 50 similar tracts | `coverage_gap_similar_tracts.ipynb` | `submission_similar50_gap.csv`, `submission_similar50_GradBoost.csv` |
+  | RUCA + density + household size | `coverage_gap_ruca_density.ipynb` | `submission_ruca_density_gap.csv`, `submission_ruca_density_GradBoost.csv` |
+
+- Reuse the shared code: loading and model settings in `scripts/make_submissions.py`, and rates, gaps, tests and output files in `scripts/gap_tools.py`.
+- Because files are overwritten, record the commit that holds each submitted file next to its score in `docs/evaluation.md`.
+- Never use Zindi scores to set or adjust the gap score.
+
 ## Documentation
 
 Keep documentation in `docs/`, one file per topic. Create a file when there is first something to record, and update it in the same piece of work as the change it describes.

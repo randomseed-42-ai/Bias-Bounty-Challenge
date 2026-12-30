@@ -1,6 +1,6 @@
 # Models
 
-Last updated: 29 December 2026
+Last updated: 31 December 2026
 
 ## Submission files
 
@@ -17,7 +17,7 @@ Last updated: 29 December 2026
 
 Predicting the average for every tract gives an RMSE of 0.157. Exact figures are in `submissions/model_scores.csv`.
 
-**These scores do not estimate the Zindi score** (gradient boosting scored 0.17 on the public leaderboard; see [evaluation.md](evaluation.md)). They measure how well each model predicts the notebook's own gap score, because the organisers' true scores were not released. The known problems with that gap score are in [roadmap.md](roadmap.md).
+**These scores do not estimate the Zindi score** (gradient boosting scored 0.198 on the public leaderboard; see [evaluation.md](evaluation.md#3-leaderboard-scores)). They measure how well each model predicts the notebook's own gap score, because the organisers' true scores were not released. The known problems with that gap score are in [roadmap.md](roadmap.md).
 
 ## How the predictions are made
 
@@ -39,6 +39,24 @@ Predicting the average for every tract gives an RMSE of 0.157. Exact figures are
 - **Seven tracts have no gap score to train on**, but every model still predicts a score for them.
 - **Lasso did not fully converge** on some folds with the notebook's settings. The notebook hides this warning.
 
+## Versions with new gap scores
+
+Each notebook trains the same gradient boosting model, with the same 124 features, on its own gap score. It writes two files: `_gap` is the gap score itself (the 7 tracts with no score get the model's prediction), and `_GradBoost` is the model's predictions.
+
+| Version | Notebook | Files |
+|---|---|---|
+| 50 similar tracts | [coverage_gap_similar_tracts.ipynb](../coverage_gap_similar_tracts.ipynb) | `submission_similar50_gap.csv`, `submission_similar50_GradBoost.csv` |
+| RUCA + density + household size | [coverage_gap_ruca_density.ipynb](../coverage_gap_ruca_density.ipynb) | `submission_ruca_density_gap.csv`, `submission_ruca_density_GradBoost.csv` |
+
+| Test | RUCA: RMSE / R² | RUCA + density + household: RMSE / R² | 50 similar: RMSE / R² |
+|---|---:|---:|---:|
+| Random 5-fold | 0.117 / 0.45 | 0.123 / 0.36 | 0.124 / 0.36 |
+| Unseen counties | 0.123 / 0.38 | 0.130 / 0.29 | 0.131 / 0.27 |
+| Unseen region | 0.131 / 0.29 | 0.139 / 0.19 | 0.141 / 0.18 |
+| Predicting the average | 0.157 | 0.154 | 0.155 |
+
+**The better the comparison groups, the less the model can predict.** A likely reason is that part of what it learned at first was the link between low density and false road gaps, which the new versions reduce. A lower R² here does not mean a worse gap score.
+
 ## Reproduce
 
 ```bash
@@ -47,4 +65,4 @@ $PY scripts/overture_features.py eastern-wa outputs/overture_features_eastern-wa
 $PY scripts/make_submissions.py
 ```
 
-The first command counts Eastern Washington's Overture features; the other four regions use the notebook's saved counts. The random forest is by far the slowest model, at about 7 minutes. Use `--models` to run only some of them.
+The first command counts Eastern Washington's Overture features; the other four regions use the notebook's saved counts. The random forest is by far the slowest model, at about 7 minutes. Use `--models` to run only some of them. The other versions are produced by running their notebooks, which take about 2 minutes each. Steps shared by the notebooks are in [scripts/gap_tools.py](../scripts/gap_tools.py).

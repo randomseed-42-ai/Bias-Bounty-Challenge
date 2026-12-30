@@ -1,10 +1,10 @@
 # Roadmap and To-Do List
 
-Last updated: 29 December 2026
+Last updated: 31 December 2026
 
 ## Main problem: improve the gap measurement
 
-**Status:** open. First submission (gradient boosting, trained on this gap score) scored 0.17 on the public leaderboard; see [evaluation.md](evaluation.md).
+**Status:** open. Comparing each tract with its 50 most similar tracts improved the public score from 0.198 to 0.171; see [evaluation.md](evaluation.md#3-leaderboard-scores).
 
 The true coverage gap scores were not released, so `AMLAI_coverage_gap_v3.ipynb` uses a stand-in. It compares each tract's buildings, named roads and places with the median of tracts that share its RUCA code, and treats anything below the median as a gap.
 
@@ -22,15 +22,20 @@ The true coverage gap scores were not released, so `AMLAI_coverage_gap_v3.ipynb`
 
 ## Improvement plan
 
-Proposed on 29 December 2026. Nothing here has been built yet.
+Proposed on 29 December 2026. First step built on 31 December 2026: a gap score based on the 50 most similar tracts.
 
 ### 1. Gap calculation
 
+- [x] **Compare each tract with its 50 most similar tracts** instead of its RUCA group ([decision](decisions.md), [results](evaluation.md#2-how-to-group-tracts))
+- [x] **Submit `submission_similar50_GradBoost.csv`** (public 0.1710)
+- [ ] **Submit `submission_similar50_gap.csv`** to see whether the model adds anything
+- [x] **Try RUCA + density groups,** with household size added ([results](evaluation.md#the-gap-versions-on-all-9794-tracts))
+- [ ] **Submit `submission_ruca_density_GradBoost.csv`** as a check on the finished version
 - [ ] **Estimate what each tract should have.** Predict expected buildings, roads and places from population density, land area and housing units together, instead of one group median.
 - [ ] **Rework the road gap.** Start here, because its problems are the best evidenced (see above). Decide how to score the 171 tracts (four regions) with no named road in Overture. The organisers leave the road gap out of the average for tracts with no reference highway, while we calculate one for nearly every tract.
 - [ ] **Add fire stations, EMS and schools to the POI gap,** using the exact categories in the dataset README. The README says fire stations drive the facility half of the organisers' POI component.
 - [ ] **Look for contradictions within a tract,** such as many homes but few buildings, or many buildings but few streets.
-- [ ] **Check the overall level.** Our average gap is 0.20. The organisers' average may be lower, because they set the gap to 0 wherever Overture matches or exceeds the reference. This is not confirmed.
+- [ ] **Review the benchmark.** The organisers set the gap to 0 wherever Overture matches or exceeds the reference. Ours compares with a median, so about half of tracts get a gap on each part even if nothing is missing. Choose a better benchmark from the published method and our own tests, not from Zindi scores.
 
 ### 2. Features
 
@@ -47,10 +52,9 @@ Proposed on 29 December 2026. Nothing here has been built yet.
 
 ### 4. How we check progress
 
-- [ ] **Submit two comparison files:** the same score for every tract, and the current gap score without a model. They show whether the model adds anything.
 - [ ] **Test each new gap score ourselves.** Remove some Overture features on purpose, such as 30% of a tract's buildings, and see whether the gap score detects it. Also check that sparsely populated tracts are not given false gaps.
 - [ ] **Compare 20 to 30 high-gap tracts with satellite images.** Use this only to judge the method, not to create scores.
-- [ ] **Use Zindi only to confirm.** The public score covers about 30% of the data, so repeated tuning against it could mislead us.
+- [ ] **Use Zindi only to check a finished version,** never to set or adjust the gap score ([decision](decisions.md)).
 - [ ] **Keep the current gap score as the baseline** for comparison.
 
 **Constraint:** use only the provided datasets. The removed reference layers must not be used from any source.
